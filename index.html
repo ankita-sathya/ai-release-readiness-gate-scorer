@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Release Readiness Gate Scorer</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        textarea, button, pre {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            box-sizing: border-box;
+        }
+        pre {
+            background-color: #282828;
+            color: #d4d4d4;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>AI Release Readiness Gate Scorer</h1>
+    <textarea id="input" rows="10">
+{
+    "open_severities": {
+        "Critical": 2,
+        "High": 3,
+        "Medium": 5,
+        "Low": 10
+    },
+    "monthly_ddr": 80,
+    "automation_pass_rate": 0.95
+}
+    </textarea>
+    <button id="run">Run</button>
+    <pre id="output"></pre>
+
+    <script>
+        function calculateSeverityWeight(severity) {
+            return {'Critical': 5, 'High': 3, 'Medium': 1, 'Low': 0.5}.get(severity, 0);
+        }
+
+        function calculateDdrWeight(monthlyDdr) {
+            return Math.max(0, 1 - (monthlyDdr / 100));
+        }
+
+        function calculateAutomationPassRateWeight(passRate) {
+            return Math.max(0, passRate);
+        }
+
+        function calculateTotalWeight(data) {
+            const severityWeight = Object.entries(data.open_severities).reduce((acc, [sev, count]) => acc + calculateSeverityWeight(sev) * count, 0);
+            const ddrWeight = calculateDdrWeight(data.monthly_ddr);
+            const automationWeight = calculateAutomationPassRateWeight(data.automation_pass_rate);
+            return severityWeight * ddrWeight * automationWeight;
+        }
+
+        document.getElementById('run').addEventListener('click', () => {
+            const input = document.getElementById('input').value;
+            const data = JSON.parse(input);
+            const totalWeight = calculateTotalWeight(data);
+            document.getElementById('output').textContent = JSON.stringify({ total_weight: totalWeight }, null, 2);
+        });
+
+        document.getElementById('run').click();
+    </script>
+</body>
+</html>
